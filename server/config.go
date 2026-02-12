@@ -140,8 +140,6 @@ func DefaultConfigInit() {
 	}
 	g.Log().Info(gctx.New(), "正在检查配置文件", gfile.IsFile(ConfigPath))
 	if !gfile.IsFile(ConfigPath) {
-		g.Log().Info(gctx.New(), "正在创建配置文件", ConfigPath)
-		_, _ = gfile.Create(ConfigPath)
 		g.Log().Info(gctx.New(), "正在写入配置文件", ConfigPath)
 		_ = gfile.PutContents(ConfigPath, gconv.String(yaml))
 		g.Log().Info(gctx.New(), "配置文件创建成功！")
