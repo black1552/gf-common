@@ -85,7 +85,7 @@ func TestWebSocket() {
 	}
 	log.Println("2. 管理器创建成功")
 	log.Println("3. 获取在线连接数")
-	count, err := m.nutsPool.Count()
+	count, err := m.sqlitePool.Count()
 	if err != nil {
 		log.Printf("获取在线连接数失败：%v", err)
 	} else {
