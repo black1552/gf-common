@@ -19,7 +19,10 @@ func NewWs() *Manager {
 	}
 
 	// 2. 创建管理器
-	m := NewManager(customConfig)
+	m, err := NewManager(customConfig)
+	if err != nil {
+		log.Fatalf("Failed to create manager: %v", err)
+	}
 
 	// 3. 覆盖业务回调（核心：自定义消息处理逻辑）
 	// 连接建立回调
