@@ -40,12 +40,12 @@ type ConnectionPool struct {
 }
 
 // NewTCPServer 创建一个新的TCP服务器
-func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
+func NewTCPServer(address string, config *TcpPoolConfig, dbPath string) (*TCPServer, error) {
 	logger := g.Log(address)
 	ctx, cancel := context.WithCancel(context.Background())
 
 	// 初始化BadgerDB连接池
-	badgerPool, err := pool.NewBadgerPool()
+	badgerPool, err := pool.NewBadgerPool(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create badger pool: %w", err)
 	}

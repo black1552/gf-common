@@ -19,7 +19,7 @@ func NewWs() *Manager {
 	}
 
 	// 2. 创建管理器
-	m, err := NewManager(customConfig)
+	m, err := NewManager(customConfig, "./badger/ws")
 	if err != nil {
 		log.Fatalf("Failed to create manager: %v", err)
 	}

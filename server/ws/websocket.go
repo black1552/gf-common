@@ -150,7 +150,7 @@ func (c *Config) Merge(other *Config) *Config {
 }
 
 // NewManager 创建连接管理器
-func NewManager(config *Config) (*Manager, error) {
+func NewManager(config *Config, dbPath string) (*Manager, error) {
 	defaultConfig := DefaultConfig()
 	finalConfig := defaultConfig.Merge(config)
 	// 初始化升级器
@@ -173,7 +173,7 @@ func NewManager(config *Config) (*Manager, error) {
 	}
 
 	// 初始化BadgerDB连接池
-	badgerPool, err := pool.NewBadgerPool()
+	badgerPool, err := pool.NewBadgerPool(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create badger pool: %w", err)
 	}

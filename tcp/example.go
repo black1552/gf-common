@@ -18,7 +18,7 @@ func Example() {
 	}
 
 	// 创建TCP服务器
-	server, err := NewTCPServer("0.0.0.0:8888", config)
+	server, err := NewTCPServer("0.0.0.0:8888", config, "./badger/tcp")
 	if err != nil {
 		fmt.Printf("Failed to create server: %v\n", err)
 		return
