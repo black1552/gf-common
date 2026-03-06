@@ -1,14 +1,18 @@
 package server
 
 import (
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"strings"
 
 	"git.magicany.cc/black1552/gf-common/log"
+	"github.com/gogf/gf/v2/net/gclient"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gctx"
+	"github.com/gogf/gf/v2/text/gstr"
 )
 
 // hasProtocol 检查字符串是否包含协议前缀
@@ -22,17 +26,49 @@ func hasProtocol(s string) bool {
 // BuildRequest 反向代理请求到指定主机
 // 自动支持所有 HTTP 方法及 WebSocket 连接
 func BuildRequest(r *ghttp.Request, host string) {
-	// 自动添加协议前缀
-	targetHost := host
-	if !hasProtocol(host) {
-		// 根据请求判断协议：WebSocket 用 ws，普通 HTTP 用 http
-		if r.Header.Get("Upgrade") == "websocket" {
-			targetHost = "ws://" + host
-		} else {
-			targetHost = "http://" + host
+	if gstr.Contains(r.RequestURI, "/ws") {
+		proxyWebSocket(r, host)
+		return
+	}
+	client := gclient.New()
+	// 构建目标URL而不是直接复制RequestURI
+	targetURL := host + r.URL.Path
+	if r.URL.RawQuery != "" {
+		targetURL += "?" + r.URL.RawQuery
+	}
+	// 复制请求头
+	for key, values := range r.Header {
+		for _, value := range values {
+			client.SetHeader(key, value)
 		}
 	}
+	response, err := client.DoRequest(gctx.New(), r.Method, targetURL, r.GetBody())
+	if err != nil {
+		log.Error(gctx.New(), "request error:", err)
+		panic(fmt.Sprintf("request error: %v", err))
+	}
+	defer response.Body.Close()
+	// 读取响应体
+	respBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Error(gctx.New(), "read response body error:", err)
+		panic(fmt.Sprintf("read response body error: %v", err))
+	}
 
+	// 复制响应头
+	for key, values := range response.Header {
+		for _, value := range values {
+			r.Response.Header().Add(key, value)
+		}
+	}
+	// 设置响应状态码并写入响应体
+	r.Response.Status = response.StatusCode
+	r.Response.Write(respBody)
+}
+
+// proxyWebSocket 处理 WebSocket 连接的代理
+func proxyWebSocket(r *ghttp.Request, targetHost string) {
+	// 解析目标主机 URL
 	targetURL, err := url.Parse(targetHost)
 	if err != nil {
 		log.Error(gctx.New(), "parse target host error:", err)
@@ -41,33 +77,13 @@ func BuildRequest(r *ghttp.Request, host string) {
 		return
 	}
 
+	// 创建反向代理
 	proxy := httputil.NewSingleHostReverseProxy(targetURL)
 
-	// 自定义 Director 来设置目标 URL，保留原始请求的所有参数
-	proxy.Director = func(req *http.Request) {
-		req.URL.Scheme = targetURL.Scheme
-		req.URL.Host = targetURL.Host
-		req.URL.Path = r.URL.Path
-		req.URL.RawQuery = r.URL.RawQuery
-		// 保留原始 Host 头
-		req.Host = r.Host
-	}
-
-	// 错误处理
-	proxy.ErrorHandler = func(w http.ResponseWriter, req *http.Request, err error) {
-		log.Error(gctx.New(), "proxy error:", err)
-		w.WriteHeader(http.StatusBadGateway)
-		w.Write([]byte("Bad Gateway"))
-	}
-	proxy.ModifyResponse = func(resp *http.Response) error {
-		// 获取原始响应的 Header
-		for k, v := range resp.Header {
-			r.Response.Header().Set(k, v[0])
-		}
-		return nil
-	}
-	// ServeHTTP 会自动处理 WebSocket 升级和所有 HTTP 方法
-	// 使用 RawWriter() 获取原始的 http.ResponseWriter，避免 gf 框架的封装影响
-	proxy.ServeHTTP(r.Response.RawWriter(), r.Request)
-	r.Response.WriteJson(r.Response.RawWriter())
+	// 修改请求 URL，保留原始路径和查询参数
+	r.URL.Scheme = targetURL.Scheme
+	r.URL.Host = targetURL.Host
+	log.Info(gctx.New(), r.GetBodyString())
+	// 处理 WebSocket 连接
+	proxy.ServeHTTP(r.Response.Writer, r.Request)
 }
