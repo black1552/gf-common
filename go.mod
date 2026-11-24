@@ -1,4 +1,4 @@
-module git.magicany.cc/black1552/gf-common
+module github.com/black1552/gf-common
 
 go 1.25.0
 

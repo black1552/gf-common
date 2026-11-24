@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 
-	"git.magicany.cc/black1552/gf-common/log"
+	"github.com/black1552/gf-common/log"
 	"github.com/glebarez/sqlite"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gfile"

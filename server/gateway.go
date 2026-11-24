@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"git.magicany.cc/black1552/gf-common/log"
+	"github.com/black1552/gf-common/log"
 	"github.com/gogf/gf/v2/net/gclient"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gctx"

@@ -3,7 +3,7 @@ package utils
 import (
 	"context"
 
-	"git.magicany.cc/black1552/gf-common/log"
+	"github.com/black1552/gf-common/log"
 	_ "github.com/gogf/gf/contrib/drivers/mysql/v2"
 	"github.com/gogf/gf/v2/crypto/gmd5"
 	"github.com/gogf/gf/v2/database/gdb"
