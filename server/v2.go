@@ -7,7 +7,12 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/black1552/go-utils/os/ctx"
+	"github.com/black1552/go-utils/os/file"
+	gotime "github.com/black1552/go-utils/os/time"
+	"github.com/black1552/go-utils/util/conv"
 	"github.com/gogf/gf/v2/os/glog"
+	"github.com/gogf/gf/v2/os/gtime"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -15,9 +20,7 @@ import (
 	"github.com/gogf/gf/v2/os/gcfg"
 	"github.com/gogf/gf/v2/os/gctx"
 	"github.com/gogf/gf/v2/os/gfile"
-	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/text/gstr"
-	"github.com/gogf/gf/v2/util/gconv"
 )
 
 type Json struct {
@@ -220,12 +223,12 @@ func NoLogin(r *ghttp.Request) {
 
 // CreateFileDir 创建文件目录
 func CreateFileDir() error {
-	path := gfile.Pwd() + "/resource"
-	if !gfile.IsDir(path) {
-		if err := gfile.Mkdir(path); err != nil {
+	path := file.Pwd() + "/resource"
+	if !file.IsDir(path) {
+		if err := file.Mkdir(path); err != nil {
 			return err
 		}
-		if err := gfile.Mkdir(path + "/public/upload"); err != nil {
+		if err := file.Mkdir(path + "/public/upload"); err != nil {
 			return err
 		}
 	}
@@ -238,14 +241,14 @@ func AuthLoginSession(ctx context.Context, sessionKey string) {
 		panic(err.Error())
 	}
 	if !ti.IsEmpty() {
-		now := gtime.Now().Timestamp()
-		if now-gconv.Int64(ti) <= 300 {
+		now := gotime.NowTimeUnix()
+		if now-conv.Int64(ti) <= 300 {
 			number, err := g.RequestFromCtx(ctx).Session.Get(sessionKey+"LoginNum", 0)
 			if err != nil {
 				panic(err.Error())
 			}
 			if !number.IsEmpty() {
-				count := gconv.Int(number)
+				count := conv.Int(number)
 				if count == 3 {
 					panic("请等待5分钟后再次尝试或修改后尝试登录")
 				}
@@ -262,8 +265,8 @@ func LoginCountSession(ctx context.Context, sessionKey string) {
 	if ti.IsEmpty() {
 		_ = g.RequestFromCtx(ctx).Session.Set(sessionKey+"LoginTime", gtime.Now().Timestamp())
 	}
-	now := gtime.Now().Timestamp()
-	if now-gconv.Int64(ti) <= 300 {
+	now := gotime.NowTimeUnix()
+	if now-conv.Int64(ti) <= 300 {
 		number, err := g.RequestFromCtx(ctx).Session.Get(sessionKey+"LoginNum", 0)
 		if err != nil {
 			panic(err.Error())
@@ -271,7 +274,7 @@ func LoginCountSession(ctx context.Context, sessionKey string) {
 		if number.IsEmpty() {
 			_ = g.RequestFromCtx(ctx).Session.Set(sessionKey+"LoginNum", 1)
 		} else {
-			count := gconv.Int(number)
+			count := conv.Int(number)
 			if count == 3 {
 				panic("尝试登录已超过限制，请等待5分钟后再次尝试或修改后尝试登录")
 			}
@@ -304,8 +307,8 @@ func enhanceOpenAPIDoc(s *ghttp.Server) {
 	}
 }
 
-var ConfigPath = filepath.Join(gfile.Pwd(), "manifest", "config", "config.yaml")
-var uploadPath = filepath.Join(gfile.Pwd(), "resource")
+var ConfigPath = filepath.Join(file.Pwd(), "manifest", "config", "config.yaml")
+var uploadPath = filepath.Join(file.Pwd(), "resource")
 
 // Start 启动服务
 /*
@@ -320,7 +323,7 @@ func Start(agent string, maxSessionTime time.Duration, isApi bool, maxBody ...in
 	s := g.Server()
 	s.SetDumpRouterMap(false)
 	s.AddStaticPath(fmt.Sprintf("%vstatic", gfile.Separator), uploadPath)
-	err := s.SetLogPath(gfile.Join(gfile.Pwd(), "resource", "log"))
+	err := s.SetLogPath(file.Join(file.Pwd(), "resource", "log"))
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -342,7 +345,7 @@ func Start(agent string, maxSessionTime time.Duration, isApi bool, maxBody ...in
 	s.SetAccessLogEnabled(true)
 	s.SetSessionMaxAge(maxSessionTime)
 	err = s.SetConfigWithMap(g.Map{
-		"sessionPath": gfile.Join(gfile.Pwd(), "resource", "session"),
+		"sessionPath": file.Join(file.Pwd(), "resource", "session"),
 		"serverAgent": agent,
 	})
 	if err != nil {
@@ -359,7 +362,7 @@ func Start(agent string, maxSessionTime time.Duration, isApi bool, maxBody ...in
 func SetConfigAndRun(s *ghttp.Server, address string) {
 	g.Log().Info(gctx.New(), "正在设置日志配置")
 	g.Log().File("{Y-m-d}.log")
-	g.Log().Path(gfile.Join(gfile.Pwd(), "log"))
+	g.Log().Path(file.Join(file.Pwd(), "log"))
 	g.Log().Level(glog.LEVEL_ALL)
 	g.Log().SetWriterColorEnable(false)
 	g.Log().SetTimeFormat("2006-01-02 15:04:05")
@@ -375,7 +378,7 @@ func SetConfigAndRun(s *ghttp.Server, address string) {
 	s.SetErrorLogEnabled(true)
 	sLog := s.Logger()
 	sLog.Level(glog.LEVEL_ERRO)
-	err = sLog.SetPath(gfile.Join(gfile.Pwd(), "resource", "log"))
+	err = sLog.SetPath(file.Join(gfile.Pwd(), "resource", "log"))
 	if err != nil {
 		panic(fmt.Sprintf("添加服务日志路径失败: %+v", err))
 	}
@@ -386,7 +389,7 @@ func SetConfigAndRun(s *ghttp.Server, address string) {
 	s.SetAddr(address)
 	s.SetFileServerEnabled(true)
 	s.SetCookieDomain(fmt.Sprintf("http://%s", address))
-	g.Log().Info(gctx.New(), "设置服务监听完成,执行自动服务")
+	g.Log().Info(ctx.New(), "设置服务监听完成,执行自动服务")
 	s.Run()
 }
 
